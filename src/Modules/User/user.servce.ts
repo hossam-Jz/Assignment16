@@ -11,7 +11,6 @@ import { IRequestIdParamsDto, IUserIdParamsDto } from "./user.Dto";
 import { IPaginationDto } from "../../Utils/Pagination/pagination.validation";
 import { userModel } from "../../DB/Models/User.Model";
 import { friendsRequestModel } from "../../DB/Models/friendsRequest.model";
-import { ta } from "zod/locales";
 
 export class UserService {
   getProfile = async (req: Request, res: Response): Promise<Response> => {
@@ -19,7 +18,9 @@ export class UserService {
 
     // plain object: applies the schema's toJSON transform (no password / OTP fields)
     const user = req.user.toJSON();
-    if (user.phone) user.phone = decrypt(user.phone);
+    // only a value written by the pre-save hook has the "iv:cipher" shape;
+    // decrypting anything else throws and turns a profile read into a 500
+    if (user.phone && user.phone.includes(":")) user.phone = decrypt(user.phone);
 
     return successResponses({ res, message: "Welcome", data: { user } });
   };
