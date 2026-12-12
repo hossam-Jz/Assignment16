@@ -14,6 +14,7 @@ import {
 } from "../../Utils/Response/Error.Response";
 import { postModel } from "../../DB/Models/post.model";
 import { CommentModel } from "../../DB/Models/comment.model";
+import { IPaginationDto } from "../../Utils/Pagination/pagination.validation";
 
 class postservice {
   constructor() {}
@@ -40,6 +41,34 @@ class postservice {
     return res.status(201).json({
       message: "Post created successfully",
       data: { post },
+    });
+  };
+  listPosts = async (req: Request, res: Response): Promise<Response> => {
+    const { page, limit }: IPaginationDto = req.query as unknown as IPaginationDto;
+    const skip = (page - 1) * limit;
+    const filter = { freezedAt: { $exists: false } };
+
+    const [posts, totalItems] = await Promise.all([
+      postModel
+        .find(filter)
+        .populate("createdBy", "firstName lastName email")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      postModel.countDocuments(filter),
+    ]);
+
+    return res.status(200).json({
+      message: "Posts retrieved successfully",
+      data: {
+        posts,
+        pagination: {
+          currentPage: page,
+          totalPages: Math.ceil(totalItems / limit),
+          totalItems,
+        },
+      },
     });
   };
   getSpecificPost = async (req: Request, res: Response): Promise<Response> => {
@@ -99,11 +128,17 @@ class postservice {
   };
   deletePost = async (req: Request, res: Response): Promise<Response> => {
     const { postId }: IpostParamsDto = req.params as { postId: string };
-    const post = await postModel.findOneAndDelete({
-      _id: postId,
-      createdBy: req.user!._id,
-      freezedAt: { $exists: false },
-    });
+    // soft delete: the model and every other query already treat freezedAt as
+    // "deleted", so the post stays in the database but disappears from the API
+    const post = await postModel.findOneAndUpdate(
+      {
+        _id: postId,
+        createdBy: req.user!._id,
+        freezedAt: { $exists: false },
+      },
+      { freezedAt: new Date() },
+      { new: true },
+    );
     if (!post)
       throw new BadRequestException("Post not found or not authorized");
     return res.status(200).json({
@@ -166,8 +201,8 @@ class postservice {
       },
       { new: true },
     );
-    if (!content)
-      throw new ForbiddenException("comment Not found Or You Are Not author");
+    if (!comment)
+      throw new NotFoundException("comment Not found Or You Are Not author");
 
     return res
       .status(200)

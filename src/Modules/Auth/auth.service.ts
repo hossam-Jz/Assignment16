@@ -3,6 +3,7 @@ import {
   IconfirmEmailDto,
   IForegetPassordDto,
   IloginDto,
+  ILogoutDto,
   IresetPassordDto,
   IsignUpDto,
   ISocialLoginDto,
@@ -11,17 +12,24 @@ import { userModel, HUserDocument } from "../../DB/Models/User.Model";
 import {
   ConflictException,
   NotFoundException,
+  UnauthorizedException,
 } from "../../Utils/Response/Error.Response";
 import { generateOtp } from "../../Utils/generateOtp";
 import { compareHash, generateHash } from "../../Utils/Security/hash";
 import { emailEvents } from "../../Utils/events/email.events";
 import {
   createLoginCreadential,
+  getSignature,
   ITokenPayload,
+  verifyToken,
 } from "../../Utils/Security/token";
 import { OAuth2Client } from "google-auth-library";
 import { BadRequestException } from "../../Utils/Response/Error.Response";
-import { ProviderEnum } from "../../Utils/Enums/User.Enum";
+import {
+  ProviderEnum,
+  RoleEnum,
+  signatureEnum,
+} from "../../Utils/Enums/User.Enum";
 import { env } from "../../config/config.service";
 import { revokeTokenKey, set } from "../../DB/Models/Redis Repository";
 import { successResponses } from "../../Utils/Response/success.Response";
@@ -196,6 +204,7 @@ export class AuthService {
     const decoded = req.decoded;
     if (!decoded) throw new BadRequestException("Token not found in request");
     const { _id, jti, exp }: ITokenPayload = decoded;
+    const { refreshToken }: ILogoutDto = (req.body ?? {}) as ILogoutDto;
 
     const ttl = exp - Math.floor(Date.now() / 1000);
 
@@ -211,10 +220,75 @@ export class AuthService {
       }
     }
 
+    // the access token is dead now, but the refresh token could still mint a new
+    // one, so revoke it too when the client sends it with the request
+    if (refreshToken) {
+      const signature = getSignature({
+        signatureLevel:
+          req.user?.role === RoleEnum.ADMIN
+            ? signatureEnum.ADMIN
+            : signatureEnum.USER,
+      });
+
+      let refreshDecoded: ITokenPayload;
+      try {
+        refreshDecoded = verifyToken({
+          token: refreshToken,
+          secretKey: signature.refreshSignature,
+        });
+      } catch {
+        throw new BadRequestException("Invalid refresh token");
+      }
+
+      if (refreshDecoded._id !== req.user!._id.toString())
+        throw new BadRequestException("Refresh token does not belong to you");
+
+      const refreshTtl = refreshDecoded.exp - Math.floor(Date.now() / 1000);
+      if (refreshTtl > 0) {
+        await set({
+          Key: revokeTokenKey({
+            userId: refreshDecoded._id,
+            jti: refreshDecoded.jti,
+          }),
+          Value: refreshDecoded.jti,
+          ttl: refreshTtl,
+        });
+      }
+    }
+
     return successResponses({
       res,
       message: "Logout Successfully",
       statusCode: 200,
+    });
+  };
+
+  refreshToken = async (req: Request, res: Response): Promise<Response> => {
+    // authentication({ tokenType: REFRESH }) already verified the signature with
+    // the refresh secret, checked the revoke list in Redis, loaded the user and
+    // compared changeCredentialsTime with iat
+    const { user, decoded } = req;
+    if (!user || !decoded)
+      throw new UnauthorizedException("Invalid refresh token");
+
+    // rotation: burn the refresh token that was just used, so a leaked copy
+    // cannot be replayed after the real client has refreshed once
+    const ttl = decoded.exp - Math.floor(Date.now() / 1000);
+    if (ttl > 0) {
+      await set({
+        Key: revokeTokenKey({ userId: decoded._id, jti: decoded.jti }),
+        Value: decoded.jti,
+        ttl,
+      });
+    }
+
+    const credentails = createLoginCreadential(user);
+
+    return successResponses({
+      res,
+      message: "Token refreshed successfully",
+      statusCode: 200,
+      data: { credentails },
     });
   };
 }

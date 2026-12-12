@@ -7,6 +7,7 @@ import {
   localFileUpload,
 } from "../../Utils/multer/local.multer";
 import { validation } from "../../Middlewares/Validation.middleware";
+import { paginationSchema } from "../../Utils/Pagination/pagination.validation";
 const router = Router();
 
 router.use(authentication());
@@ -35,6 +36,7 @@ router.delete(
   validation(validators.deletePostSchema),
   postService.deletePost,
 );
+router.get("/", validation(paginationSchema), postService.listPosts);
 router.get(
   "/:postId",
   validation(validators.likePostSchema),

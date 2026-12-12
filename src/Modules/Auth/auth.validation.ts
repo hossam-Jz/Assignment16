@@ -81,3 +81,12 @@ export const socialLoginSchema = {
     idToken: z.string({ error: "idToken is required" }).min(1),
   }),
 };
+
+export const logoutSchema = {
+  // the refresh token is optional so an old client that sends no body still logs out
+  body: z
+    .strictObject({
+      refreshToken: z.string().min(1).optional(),
+    })
+    .default({}),
+};

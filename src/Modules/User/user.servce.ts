@@ -8,6 +8,7 @@ import {
 } from "../../Utils/Response/Error.Response";
 import { successResponses } from "../../Utils/Response/success.Response";
 import { IRequestIdParamsDto, IUserIdParamsDto } from "./user.Dto";
+import { IPaginationDto } from "../../Utils/Pagination/pagination.validation";
 import { userModel } from "../../DB/Models/User.Model";
 import { friendsRequestModel } from "../../DB/Models/friendsRequest.model";
 import { ta } from "zod/locales";
@@ -67,15 +68,32 @@ export class UserService {
     req: Request,
     res: Response,
   ): Promise<Response> => {
-    const friendRequests = await friendsRequestModel
-      .find({ sendTo: req.user!._id })
-      .populate("sendBy", "firstName lastName userName email -_id ")
-      .lean()
-      .sort({ createdAt: -1 });
+    const { page, limit }: IPaginationDto = req.query as unknown as IPaginationDto;
+    const skip = (page - 1) * limit;
+    const filter = { sendTo: req.user!._id };
+
+    const [friendRequests, totalItems] = await Promise.all([
+      friendsRequestModel
+        .find(filter)
+        .populate("sendBy", "firstName lastName userName email -_id ")
+        .lean()
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      friendsRequestModel.countDocuments(filter),
+    ]);
+
     return successResponses({
       res,
       message: "Friend requests retrieved successfully",
-      data: { friendRequests },
+      data: {
+        friendRequests,
+        pagination: {
+          currentPage: page,
+          totalPages: Math.ceil(totalItems / limit),
+          totalItems,
+        },
+      },
     });
   };
   acceptFriendRequest = async (

@@ -32,10 +32,18 @@ router.post(
   AuthService.socialLogin,
 );
 router.post(
+  "/refresh-token",
+  authentication({
+    tokenType: tokenTypeEnum.REFRESH,
+  }),
+  AuthService.refreshToken,
+);
+router.post(
   "/logout",
   authentication({
     tokenType: tokenTypeEnum.ACCESS,
   }),
+  validation(validators.logoutSchema),
   AuthService.logout,
 );
 export default router;
