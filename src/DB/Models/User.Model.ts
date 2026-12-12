@@ -139,6 +139,14 @@ userSchema
 userSchema.pre("validate", function (this: HUserDocument) {
   this.email = this.email.toLowerCase().trim();
 }); // قبل SAVE
+
+// the phone number is encrypted before it is written and decrypted on the way
+// out (getProfile calls decrypt), so the pre-save hook has to do the encrypting
+userSchema.pre("save", async function (this: HUserDocument) {
+  if (this.isModified("phone") && this.phone) {
+    this.phone = encrypt(this.phone);
+  }
+});
 // isNew; معناه document جديد true   false قديم 
 
 // userSchema.pre("save", async function (this: HUserDocument &{wasNew:boolean}) {
