@@ -24,10 +24,11 @@ export const bootstrap = async (): Promise<void> => {
   app.use(helmet());
   app.use(cors(corsOption));
   app.use(express.json());
-  app.use(limiter);
   app.use("/uploads", express.static(uploadDir));
 
-  app.use("/api/auth", authController);
+  // 5 requests per 15 minutes is an auth-attempt limit, not a limit for the
+  // whole API: applied globally it locked normal browsing out after 5 calls
+  app.use("/api/auth", limiter, authController);
   app.use("/api/user", userController);
   app.use("/api/post", postController);
 
