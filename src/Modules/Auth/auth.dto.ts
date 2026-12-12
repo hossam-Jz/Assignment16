@@ -6,6 +6,7 @@ import {
   ForgetPasswordSchema,
   resetPasswordSchema,
   socialLoginSchema,
+  logoutSchema,
 } from "./auth.validation";
 
 export type IsignUpDto = z.infer<typeof signUpSchema.body>;
@@ -24,3 +25,4 @@ export type ISocialLoginDto = z.infer<typeof socialLoginSchema.body>;
   confirmPassword: string;
 };
  */
+export type ILogoutDto = z.infer<typeof logoutSchema.body>;
