@@ -12,14 +12,13 @@ import { authController, userController,postController } from "./Modules/index";
 import connectDB from "./DB/Models/DB.Connection";
 import { redisConnection } from "./DB/Models/Redis.connection";
 import { uploadDir } from "./Utils/multer/local.multer";
-import { userModel } from "./DB/Models/User.Model";
 
 
 export const bootstrap = async (): Promise<void> => {
   await connectDB();
   await redisConnection();
 
-  const app: Express = express();[]
+  const app: Express = express();
 
   app.use(helmet());
   app.use(cors(corsOption));
@@ -32,12 +31,6 @@ export const bootstrap = async (): Promise<void> => {
   app.use("/api/user", userController);
   app.use("/api/post", postController);
 
-  // const user = new userModel({
-  //   userName:"Alaa Elsayed",
-  //   email:`gezera188@GMAIL.COM `,
-  //   password:"0987654",
-  //   phone:"01115152809"
-  // }).save()
   app.use((_req: Request, _res: Response) => {
     throw new NotFoundException("Route not found");
   });
