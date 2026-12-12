@@ -15,7 +15,7 @@ const router = Router();
 router.use(authentication({ tokenType: tokenTypeEnum.ACCESS }));
 // authentication is already applied to every route of this router below,
 // so only the role check is needed here
-router.post(
+router.get(
   "/profile",
   authorization({ accessRole: [RoleEnum.USER, RoleEnum.ADMIN] }),
   UserService.getProfile,
