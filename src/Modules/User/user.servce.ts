@@ -3,6 +3,8 @@ import { Request, Response } from "express";
 import { decrypt } from "../../Utils/Security/encryption";
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   NotFoundException,
   UnauthorizedException,
 } from "../../Utils/Response/Error.Response";
@@ -32,21 +34,21 @@ export class UserService {
     const { userId }: IUserIdParamsDto = req.params as { userId: string }; // الشخص اللي هنبعتله طلب الصداقة
     const senderId = req.user!._id; // الشخص اللي هيبعت طلب الصداقة
     if (userId === senderId.toString())
-      throw new UnauthorizedException(
+      throw new BadRequestException(
         "You cannot send a friend request to yourself",
       );
 
     const target = await userModel.findById(userId);
-    if (!target) throw new UnauthorizedException("User not found");
+    if (!target) throw new NotFoundException("User not found");
     if (
       target.BlockedUsers?.some((id) => id.equals(senderId)) ||
       req.user?.BlockedUsers?.some((id) => id.equals(target._id))
     )
-      throw new UnauthorizedException(
+      throw new ForbiddenException(
         "You cannot send a friend request to this user",
       );
     if (target.friends?.some((id) => id.equals(senderId)))
-      throw new UnauthorizedException("You are already friends with this user");
+      throw new ConflictException("You are already friends with this user");
 
     const existingRequest = await friendsRequestModel.findOne({
       $or: [
@@ -55,7 +57,7 @@ export class UserService {
       ],
     });
     if (existingRequest)
-      throw new UnauthorizedException("Friend request already exists");
+      throw new ConflictException("Friend request already exists");
     const friendRequest = await friendsRequestModel.create({
       sendBy: senderId,
       sendTo: userId,
@@ -109,7 +111,7 @@ export class UserService {
       sendTo: req.user!._id,
     });
     if (!friendRequest)
-      throw new UnauthorizedException("Friend request not found");
+      throw new NotFoundException("Friend request not found");
 
     await Promise.all([
       userModel.updateOne(

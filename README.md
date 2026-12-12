@@ -51,8 +51,8 @@ npm start
 | --- | --- | --- |
 | POST | `/signup` | userName, email, password, confirmPassword |
 | PATCH | `/confirm-email` | email, otp |
-| POST | `/login` | email, password, returns access and refresh tokens |
-| POST | `/refresh-token` | send the refresh token in the header, returns a new pair |
+| POST | `/login` | email, password, returns `credentials` with access and refresh tokens |
+| POST | `/refresh-token` | send the refresh token in the header, returns a new `credentials` pair |
 | PATCH | `/forget-Password` | email, sends a reset OTP |
 | PATCH | `/reset-Password` | email, password, confirmPassword, otp |
 | POST | `/social-login` | idToken from Google |
@@ -62,7 +62,7 @@ npm start
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| POST | `/profile` | my profile |
+| GET | `/profile` | my profile |
 | POST | `/friend-Request/:userId` | send a friend request |
 | GET | `/friend-Requests?page=1&limit=10` | requests sent to me, paginated |
 | PATCH | `/friend-Request/:requestId/accept` | accept |
@@ -81,9 +81,38 @@ npm start
 | PATCH | `/:postId/like` | toggle like |
 | PATCH | `/:postId/update` | edit my post |
 | DELETE | `/:postId/delete` | soft delete my post (sets `freezedAt`) |
-| POST | `/:postId/craete-comment` | add a comment or a reply (`parentId`) |
+| POST | `/:postId/create-comment` | add a comment or a reply (`parentId`) |
 | PATCH | `/update-comment/:commentId` | edit my comment |
 | DELETE | `/delete-comment/:commentId` | delete my comment (and its replies) |
+
+## Response shapes
+
+Login, social login and refresh token all answer with the same object:
+
+```json
+{
+  "message": "Login successful",
+  "credentials": { "accessToken": "...", "refreshToken": "..." }
+}
+```
+
+The refresh endpoint wraps it one level deeper, like every other success response:
+
+```json
+{ "message": "Token refreshed successfully", "data": { "credentials": { "accessToken": "...", "refreshToken": "..." } } }
+```
+
+Errors are always `{ "message": "..." }`, plus `stack` and `cause` when `MODE` is `DEVELOPMENT`. Status codes: 400 for a bad body or query, 401 for a missing, expired or revoked token, 403 for a blocked action or a missing role, 404 for a resource that does not exist, 409 for a conflict such as an existing friendship or a duplicate email, 429 when the auth rate limit trips.
+
+## What changed in the last cleanup pass
+
+These are breaking, so a saved Postman request or a client needs updating:
+
+- `POST /api/user/profile` is now `GET /api/user/profile`.
+- `POST /api/post/:postId/craete-comment` is now `POST /api/post/:postId/create-comment`.
+- The token key in the login, social login and refresh responses is `credentials`, not `credentails`.
+- Friend request errors now answer 404 (user or request not found), 409 (already friends, request already exists), 403 (either side blocked the other) and 400 (request to yourself) instead of 401 for all of them.
+- Post routes answer 404 for a post id that does not exist, instead of 400.
 
 ## Auth header
 

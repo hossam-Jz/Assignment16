@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { createPostSchema, likePostSchema, updatePostSchema,craeteCommentSchema, commentIdParamstSchema, updateCommentSchema } from "./post.validation";
+import { createPostSchema, likePostSchema, updatePostSchema,createCommentSchema, commentIdParamstSchema, updateCommentSchema } from "./post.validation";
 
 export type IcreatePostDto = z.infer<typeof createPostSchema.body>;
 export type IpostParamsDto = z.infer<typeof likePostSchema.params>;
 export type IupdatePostDto = z.infer<typeof updatePostSchema.body>;
-export type ICreatecommentDto = z.infer<typeof craeteCommentSchema.body>;
+export type ICreateCommentDto = z.infer<typeof createCommentSchema.body>;
 export type IcommenIdParamstDto = z.infer<typeof commentIdParamstSchema.params>;
 export type IupdateCommentDto = z.infer<typeof updateCommentSchema.body>;
 

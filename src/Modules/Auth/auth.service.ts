@@ -103,8 +103,8 @@ export class AuthService {
         "Invalid email or password or user not confirmed",
       );
 
-    const credentails = createLoginCreadential(user as HUserDocument);
-    return res.status(200).json({ message: "Login successful", credentails });
+    const credentials = createLoginCreadential(user as HUserDocument);
+    return res.status(200).json({ message: "Login successful", credentials });
   };
 
   forgetPassword = async (req: Request, res: Response): Promise<Response> => {
@@ -181,8 +181,8 @@ export class AuthService {
           "Email already exists with another provider",
         );
 
-      const credentails = createLoginCreadential(user as HUserDocument);
-      return res.status(200).json({ message: "Login successful", credentails });
+      const credentials = createLoginCreadential(user as HUserDocument);
+      return res.status(200).json({ message: "Login successful", credentials });
     }
 
     const [newUser] = await userModel.create([
@@ -194,10 +194,10 @@ export class AuthService {
       },
     ]);
 
-    const credentails = createLoginCreadential(newUser as HUserDocument);
+    const credentials = createLoginCreadential(newUser as HUserDocument);
     return res
       .status(201)
-      .json({ message: "Account created successfully", credentails });
+      .json({ message: "Account created successfully", credentials });
   };
 
   logout = async (req: Request, res: Response): Promise<Response> => {
@@ -282,13 +282,13 @@ export class AuthService {
       });
     }
 
-    const credentails = createLoginCreadential(user);
+    const credentials = createLoginCreadential(user);
 
     return successResponses({
       res,
       message: "Token refreshed successfully",
       statusCode: 200,
-      data: { credentails },
+      data: { credentials },
     });
   };
 }

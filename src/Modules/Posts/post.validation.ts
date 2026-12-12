@@ -25,7 +25,7 @@ export const deletePostSchema = {
   }),
 };
 // comment
-export const craeteCommentSchema = {
+export const createCommentSchema = {
   params: z.strictObject({
     postId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid post ID"),
   }),

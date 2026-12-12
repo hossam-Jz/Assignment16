@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import {
   IcommenIdParamstDto,
-  ICreatecommentDto,
+  ICreateCommentDto,
   IcreatePostDto,
   IpostParamsDto,
   IupdateCommentDto,
@@ -80,7 +80,7 @@ class postservice {
       })
       .populate("createdBy", "firstName lastName email")
       .lean();
-    if (!post) throw new BadRequestException("Post not found");
+    if (!post) throw new NotFoundException("Post not found");
     return res.status(200).json({
       message: "Post found",
       data: { post },
@@ -93,7 +93,7 @@ class postservice {
       _id: postId,
       freezedAt: { $exists: false },
     });
-    if (!post) throw new BadRequestException("Post not found");
+    if (!post) throw new NotFoundException("Post not found");
     const alreadyLiked = post.likes?.some((id) => id.equals(userId));
     const update = await postModel.findByIdAndUpdate(
       postId,
@@ -120,7 +120,7 @@ class postservice {
       { new: true },
     );
     if (!post)
-      throw new BadRequestException("Post not found or not authorized");
+      throw new NotFoundException("Post not found or not authorized");
     return res.status(200).json({
       message: "Post updated successfully",
       data: { post },
@@ -140,14 +140,14 @@ class postservice {
       { new: true },
     );
     if (!post)
-      throw new BadRequestException("Post not found or not authorized");
+      throw new NotFoundException("Post not found or not authorized");
     return res.status(200).json({
       message: "Post deleted successfully",
     });
   };
   createComment = async (req: Request, res: Response): Promise<Response> => {
     const { postId }: IpostParamsDto = req.params as { postId: string };
-    const { content, parentId }: ICreatecommentDto = req.body;
+    const { content, parentId }: ICreateCommentDto = req.body;
     const userId = req.user!._id;
 
     // نتأكد إن الـ Post موجود ومش معمول له freeze
