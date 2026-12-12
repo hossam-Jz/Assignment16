@@ -5,10 +5,7 @@ import {
   RoleEnum,
 } from "../../Utils/Enums/User.Enum";
 import { HydratedDocument } from "mongoose";
-import { generateHash } from "../../Utils/Security/hash";
 import { encrypt } from "../../Utils/Security/encryption";
-import { emailEvents } from "../../Utils/events/email.events";
-import { generateOtp } from "../../Utils/generateOtp";
 
 export interface IUser {
   _id: Types.ObjectId;
@@ -87,7 +84,7 @@ export const userSchema = new Schema<IUser>(
     toObject: { virtuals: true },
     toJSON: {
       virtuals: true,
-      transform(doc, ret: Record<string, unknown>) {
+      transform(_doc, ret: Record<string, unknown>) {
         delete ret.password;
         delete ret.confirmEmailOTP;
         delete ret.forgetPasswordOTP;

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { env } from "../../config/config.service";
-import chalk, { Chalk } from "chalk";
+import chalk from "chalk";
 
 const connectDB = async (): Promise<void> => {
   try {

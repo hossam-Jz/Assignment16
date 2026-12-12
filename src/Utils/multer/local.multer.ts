@@ -64,8 +64,8 @@ export const localFileUpload = ({
   // Storage Configuration
   const storage: StorageEngine = multer.diskStorage({
     destination: (
-      req: Request,
-      file: Express.Multer.File,
+      _req: Request,
+      _file: Express.Multer.File,
       cb: (error: Error | null, destination: string) => void,
     ): void => {
       const destinationPath = resolve(uploadDir, folder);
@@ -78,7 +78,7 @@ export const localFileUpload = ({
     },
 
     filename: (
-      req: Request,
+      _req: Request,
       file: Express.Multer.File,
       cb: (error: Error | null, filename: string) => void,
     ): void => {
@@ -96,7 +96,7 @@ export const localFileUpload = ({
 
   // File Filter
   const fileFilter = (
-    req: Request,
+    _req: Request,
     file: Express.Multer.File,
     cb: FileFilterCallback,
   ): void => {

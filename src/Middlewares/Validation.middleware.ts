@@ -14,7 +14,7 @@ type SchemaType = Partial<Record<KeyReqType, ZodType>>;
  */
 
 export const validation = (schema: SchemaType) => {
-  return (req: Request, res: Response, next: NextFunction) => {
+  return (req: Request, _res: Response, next: NextFunction) => {
     const ValidationErrors: Array<{
       Key: KeyReqType;
       issues: Array<{ message: string; path: (string | number | symbol)[] }>;
