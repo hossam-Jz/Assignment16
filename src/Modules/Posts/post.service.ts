@@ -14,6 +14,7 @@ import {
 } from "../../Utils/Response/Error.Response";
 import { postModel } from "../../DB/Models/post.model";
 import { CommentModel } from "../../DB/Models/comment.model";
+import { IPaginationDto } from "../../Utils/Pagination/pagination.validation";
 
 class postservice {
   constructor() {}
@@ -40,6 +41,34 @@ class postservice {
     return res.status(201).json({
       message: "Post created successfully",
       data: { post },
+    });
+  };
+  listPosts = async (req: Request, res: Response): Promise<Response> => {
+    const { page, limit }: IPaginationDto = req.query as unknown as IPaginationDto;
+    const skip = (page - 1) * limit;
+    const filter = { freezedAt: { $exists: false } };
+
+    const [posts, totalItems] = await Promise.all([
+      postModel
+        .find(filter)
+        .populate("createdBy", "firstName lastName email")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      postModel.countDocuments(filter),
+    ]);
+
+    return res.status(200).json({
+      message: "Posts retrieved successfully",
+      data: {
+        posts,
+        pagination: {
+          currentPage: page,
+          totalPages: Math.ceil(totalItems / limit),
+          totalItems,
+        },
+      },
     });
   };
   getSpecificPost = async (req: Request, res: Response): Promise<Response> => {

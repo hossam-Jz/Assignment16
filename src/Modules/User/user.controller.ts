@@ -8,6 +8,7 @@ import {
 import * as validators from "./user.validation";
 import { validation } from "../../Middlewares/Validation.middleware";
 import { RoleEnum, tokenTypeEnum } from "../../Utils/Enums/User.Enum";
+import { paginationSchema } from "../../Utils/Pagination/pagination.validation";
 
 const router = Router();
 
@@ -24,7 +25,11 @@ router.post(
   validation(validators.userIdParamsSchema),
   UserService.sendFriendRequest,
 );
-router.get("/friend-Requests", UserService.listFriendRequests);
+router.get(
+  "/friend-Requests",
+  validation(paginationSchema),
+  UserService.listFriendRequests,
+);
 router.patch(
   "/friend-Request/:requestId/accept",
   validation(validators.requestIdParamsSchema),
