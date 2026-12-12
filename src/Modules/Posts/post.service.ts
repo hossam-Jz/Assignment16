@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import {
   IcommenIdParamstDto,
-  ICreatecommentDto,
+  ICreateCommentDto,
   IcreatePostDto,
   IpostParamsDto,
   IupdateCommentDto,
@@ -147,7 +147,7 @@ class postservice {
   };
   createComment = async (req: Request, res: Response): Promise<Response> => {
     const { postId }: IpostParamsDto = req.params as { postId: string };
-    const { content, parentId }: ICreatecommentDto = req.body;
+    const { content, parentId }: ICreateCommentDto = req.body;
     const userId = req.user!._id;
 
     // نتأكد إن الـ Post موجود ومش معمول له freeze

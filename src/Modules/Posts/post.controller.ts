@@ -43,8 +43,8 @@ router.get(
   postService.getSpecificPost,
 );
 router.post(
-  "/:postId/craete-comment",
-  validation(validators.craeteCommentSchema),
+  "/:postId/create-comment",
+  validation(validators.createCommentSchema),
   postService.createComment,
 );
 router.patch(
