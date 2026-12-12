@@ -128,11 +128,17 @@ class postservice {
   };
   deletePost = async (req: Request, res: Response): Promise<Response> => {
     const { postId }: IpostParamsDto = req.params as { postId: string };
-    const post = await postModel.findOneAndDelete({
-      _id: postId,
-      createdBy: req.user!._id,
-      freezedAt: { $exists: false },
-    });
+    // soft delete: the model and every other query already treat freezedAt as
+    // "deleted", so the post stays in the database but disappears from the API
+    const post = await postModel.findOneAndUpdate(
+      {
+        _id: postId,
+        createdBy: req.user!._id,
+        freezedAt: { $exists: false },
+      },
+      { freezedAt: new Date() },
+      { new: true },
+    );
     if (!post)
       throw new BadRequestException("Post not found or not authorized");
     return res.status(200).json({
