@@ -195,8 +195,8 @@ class postservice {
       },
       { new: true },
     );
-    if (!content)
-      throw new ForbiddenException("comment Not found Or You Are Not author");
+    if (!comment)
+      throw new NotFoundException("comment Not found Or You Are Not author");
 
     return res
       .status(200)

@@ -27,7 +27,7 @@ export const deletePostSchema = {
 // comment
 export const craeteCommentSchema = {
   params: z.strictObject({
-    commentId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid post ID"),
+    postId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid post ID"),
   }),
   body: z.strictObject({
     content: z.string().min(2).max(5000),
