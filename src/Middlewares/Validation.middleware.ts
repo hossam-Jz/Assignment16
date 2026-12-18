@@ -24,7 +24,19 @@ export const validation = (schema: SchemaType) => {
       if (!KeySchema) continue;
 
       const ValidationResults = KeySchema.safeParse(req[Key]);
-      if (!ValidationResults.success) {
+      if (ValidationResults.success) {
+        // write the parsed value back so coercion/defaults/trimming actually
+        // reach the service layer instead of being silently discarded
+        try {
+          (req as unknown as Record<string, unknown>)[Key as string] = ValidationResults.data;
+        } catch {
+          Object.defineProperty(req, Key, {
+            value: ValidationResults.data,
+            writable: true,
+            configurable: true,
+          });
+        }
+      } else {
         ValidationErrors.push({
           Key,
           issues: ValidationResults.error.issues.map((issue) => ({

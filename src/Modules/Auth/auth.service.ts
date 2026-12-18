@@ -31,7 +31,7 @@ import {
   signatureEnum,
 } from "../../Utils/Enums/User.Enum";
 import { env } from "../../config/config.service";
-import { revokeTokenKey, set } from "../../DB/Models/Redis Repository";
+import { revokeTokenKey, set } from "../../DB/Models/redis.repository";
 import { successResponses } from "../../Utils/Response/success.Response";
 
 const googleClient = new OAuth2Client();
@@ -51,6 +51,8 @@ export class AuthService {
         email,
         password: await generateHash(password),
         confirmEmailOTP: await generateHash(otp),
+        confirmEmailOTPExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
+        confirmEmailOTPAttempts: 0,
       },
     ]);
     emailEvents.emit("confirmEmail", { to: email, userName, otp });
@@ -72,14 +74,26 @@ export class AuthService {
 
     if (!user || !user.confirmEmailOTP)
       throw new NotFoundException("Invalid email or otp");
-    if (!(await compareHash(otp, user.confirmEmailOTP)))
-      throw new NotFoundException("Invalid otp");
+    if (
+      user.confirmEmailOTPExpiresAt &&
+      user.confirmEmailOTPExpiresAt.getTime() < Date.now()
+    )
+      throw new BadRequestException("OTP expired, request a new one");
+    if ((user.confirmEmailOTPAttempts ?? 0) >= 5)
+      throw new BadRequestException("Too many OTP attempts, request a new one");
+    if (!(await compareHash(otp, user.confirmEmailOTP))) {
+      await userModel.updateOne(
+        { email },
+        { $inc: { confirmEmailOTPAttempts: 1 } },
+      );
+      throw new BadRequestException("Invalid otp");
+    }
 
     await userModel.updateOne(
       { email },
       {
         confirmedAt: new Date(),
-        $unset: { confirmEmailOTP: true },
+        $unset: { confirmEmailOTP: true, confirmEmailOTPExpiresAt: true, confirmEmailOTPAttempts: true },
         $inc: { __v: 1 },
       },
     );
@@ -114,13 +128,18 @@ export class AuthService {
       provider: ProviderEnum.SYSTEM,
       confirmedAt: { $exists: true },
     });
-    if (!user) throw new NotFoundException("user Not Found");
+    // generic response either way: never reveal whether the email is registered
+    if (!user)
+      return res
+        .status(200)
+        .json({ message: "If this email is registered, an OTP was sent" });
 
     const otp = generateOtp();
     await userModel.updateOne(
       { email },
       {
         forgetPasswordOTP: await generateHash(otp),
+        forgetPasswordOTPAttempts: 0,
         resetPasswordOTPExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
         $inc: { __v: 1 },
       },
@@ -131,7 +150,7 @@ export class AuthService {
       userName: user.userName,
       otp,
     });
-    return res.status(200).json({ message: "OTP sent successfully" });
+    return res.status(200).json({ message: "If this email is registered, an OTP was sent" });
   };
 
   resetPassword = async (req: Request, res: Response): Promise<Response> => {
@@ -146,15 +165,22 @@ export class AuthService {
     if (!user || !user.forgetPasswordOTP)
       throw new NotFoundException("Invalid email or otp");
 
-    if (!(await compareHash(otp, user.forgetPasswordOTP)))
-      throw new NotFoundException("Invalid otp");
+    if ((user.forgetPasswordOTPAttempts ?? 0) >= 5)
+      throw new BadRequestException("Too many OTP attempts, request a new one");
+    if (!(await compareHash(otp, user.forgetPasswordOTP))) {
+      await userModel.updateOne(
+        { email },
+        { $inc: { forgetPasswordOTPAttempts: 1 } },
+      );
+      throw new BadRequestException("Invalid otp");
+    }
 
     await userModel.updateOne(
       { email },
       {
         password: await generateHash(password),
         changeCredentialsTime: new Date(),
-        $unset: { forgetPasswordOTP: true, resetPasswordOTPExpiresAt: true },
+        $unset: { forgetPasswordOTP: true, forgetPasswordOTPAttempts: true, resetPasswordOTPExpiresAt: true },
         $inc: { __v: 1 },
       },
     );
@@ -221,7 +247,15 @@ export class AuthService {
     }
 
     // the access token is dead now, but the refresh token could still mint a new
-    // one, so revoke it too when the client sends it with the request
+    // one, so revoke it too when the client sends it with the request.
+    // If the client sends nothing, fall back to invalidating every token issued
+    // before now (logs out all devices) rather than leaving the refresh alive.
+    if (!refreshToken) {
+      await userModel.updateOne(
+        { _id: req.user!._id },
+        { changeCredentialsTime: new Date(), $inc: { __v: 1 } },
+      );
+    }
     if (refreshToken) {
       const signature = getSignature({
         signatureLevel:

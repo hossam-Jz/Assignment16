@@ -17,7 +17,10 @@ export interface IUser {
   password: string;
   provider: ProviderEnum;
   confirmEmailOTP?: string;
+  confirmEmailOTPExpiresAt?: Date;
+  confirmEmailOTPAttempts?: number;
   forgetPasswordOTP?: string;
+  forgetPasswordOTPAttempts?: number;
   resetPasswordOTPExpiresAt?: Date;
   confirmedAt?: Date;
   profilePic?: string;
@@ -55,7 +58,10 @@ export const userSchema = new Schema<IUser>(
       default: ProviderEnum.SYSTEM,
     },
     confirmEmailOTP: { type: String },
+    confirmEmailOTPExpiresAt: { type: Date },
+    confirmEmailOTPAttempts: { type: Number, default: 0 },
     forgetPasswordOTP: { type: String },
+    forgetPasswordOTPAttempts: { type: Number, default: 0 },
     resetPasswordOTPExpiresAt: { type: Date },
     confirmedAt: { type: Date },
     profilePic: { type: String },
@@ -87,22 +93,16 @@ export const userSchema = new Schema<IUser>(
       transform(_doc, ret: Record<string, unknown>) {
         delete ret.password;
         delete ret.confirmEmailOTP;
+        delete ret.confirmEmailOTPExpiresAt;
+        delete ret.confirmEmailOTPAttempts;
         delete ret.forgetPasswordOTP;
+        delete ret.forgetPasswordOTPAttempts;
         delete ret.resetPasswordOTPExpiresAt;
         return ret;
       },
     },
   },
 );
-/**
- * {
-    "userName": "Adel Shakl",
-    "email": "hossamjz22@gmail.com",
-    "password": "adel1234",
-    "confirmPassword":"adel1234"
-   
-}
- */
 
 userSchema
   .virtual("userName") // "Hossam Jazeera"

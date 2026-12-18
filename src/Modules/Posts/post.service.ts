@@ -15,6 +15,7 @@ import {
 import { postModel } from "../../DB/Models/post.model";
 import { CommentModel } from "../../DB/Models/comment.model";
 import { IPaginationDto } from "../../Utils/Pagination/pagination.validation";
+import { userModel } from "../../DB/Models/User.Model";
 
 class postservice {
   constructor() {}
@@ -46,12 +47,24 @@ class postservice {
   listPosts = async (req: Request, res: Response): Promise<Response> => {
     const { page, limit }: IPaginationDto = req.query as unknown as IPaginationDto;
     const skip = (page - 1) * limit;
-    const filter = { freezedAt: { $exists: false } };
+    // hide posts from users I blocked and from users who blocked me
+    const blockedMe = await userModel
+      .find({ BlockedUsers: req.user!._id })
+      .select("_id")
+      .lean();
+    const hiddenAuthors = [
+      ...(req.user!.BlockedUsers ?? []),
+      ...blockedMe.map((u) => u._id),
+    ];
+    const filter = {
+      freezedAt: { $exists: false },
+      ...(hiddenAuthors.length && { createdBy: { $nin: hiddenAuthors } }),
+    };
 
     const [posts, totalItems] = await Promise.all([
       postModel
         .find(filter)
-        .populate("createdBy", "firstName lastName email")
+        .populate("createdBy", "firstName lastName profilePic")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -78,7 +91,7 @@ class postservice {
         _id: postId,
         freezedAt: { $exists: false },
       })
-      .populate("createdBy", "firstName lastName email")
+      .populate("createdBy", "firstName lastName profilePic")
       .lean();
     if (!post) throw new NotFoundException("Post not found");
     return res.status(200).json({
@@ -160,6 +173,19 @@ class postservice {
       throw new NotFoundException("Post not found");
     }
 
+    // blocking must cut interaction both ways
+    if (!post.createdBy.equals(userId)) {
+      const author = await userModel
+        .findById(post.createdBy)
+        .select("BlockedUsers")
+        .lean();
+      const blockedEitherWay =
+        req.user!.BlockedUsers?.some((id) => id.equals(post.createdBy)) ||
+        author?.BlockedUsers?.some((id) => id.equals(userId));
+      if (blockedEitherWay)
+        throw new ForbiddenException("You cannot comment on this post");
+    }
+
     // لو ده Reply، نتأكد إن التعليق الأب موجود على نفس الـ Post
     //parentId: الـ ID بتاع التعليق اللي المستخدم بيرد عليه.
     if (parentId) {
@@ -184,6 +210,40 @@ class postservice {
     return res.status(201).json({
       message: "Comment created successfully",
       data: { comment },
+    });
+  };
+  listComments = async (req: Request, res: Response): Promise<Response> => {
+    const { postId }: IpostParamsDto = req.params as { postId: string };
+    const { page, limit }: IPaginationDto = req.query as unknown as IPaginationDto;
+    const skip = (page - 1) * limit;
+
+    const post = await postModel.findOne({
+      _id: postId,
+      freezedAt: { $exists: false },
+    });
+    if (!post) throw new NotFoundException("Post not found");
+
+    const filter = { postId };
+    const [comments, totalItems] = await Promise.all([
+      CommentModel.find(filter)
+        .populate("createdBy", "firstName lastName profilePic")
+        .sort({ createdAt: 1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      CommentModel.countDocuments(filter),
+    ]);
+
+    return res.status(200).json({
+      message: "Comments retrieved successfully",
+      data: {
+        comments,
+        pagination: {
+          currentPage: page,
+          totalPages: Math.ceil(totalItems / limit),
+          totalItems,
+        },
+      },
     });
   };
   updateComment = async (req: Request, res: Response): Promise<Response> => {

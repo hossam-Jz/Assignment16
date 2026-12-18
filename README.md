@@ -1,4 +1,4 @@
-# Assignment16
+# Social Media API
 
 A social media REST API: accounts and auth, friend requests, posts, comments, likes and blocks.
 
@@ -14,14 +14,14 @@ Express 5 + TypeScript, MongoDB with Mongoose, Redis for token revocation, Zod f
 ## Setup
 
 ```bash
-git clone https://github.com/hossam-Jz/Assignment16.git
-cd Assignment16
+git clone https://github.com/hossam-Jz/social-media.git
+cd social-media
 npm install
-mkdir -p config && $EDITOR config/dev.env   # fill in the variables below
-npm start
+mkdir -p config && cp .env.example config/dev.env   # then fill in the values
+npm run dev
 ```
 
-`npm start` runs `tsc --watch` next to `node --watch dist/index.js`, so the TypeScript is compiled on every save and the server restarts. It listens on `http://localhost:PORT` (7000 by default).
+`npm run dev` runs `tsc --watch` next to `node --watch dist/index.js`, so the TypeScript is compiled on every save and the server restarts. For production: `npm run build` then `npm start`. It listens on `http://localhost:PORT` (7000 by default).
 
 `config/dev.env` is git-ignored, never commit it.
 
@@ -82,6 +82,7 @@ npm start
 | PATCH | `/:postId/update` | edit my post |
 | DELETE | `/:postId/delete` | soft delete my post (sets `freezedAt`) |
 | POST | `/:postId/create-comment` | add a comment or a reply (`parentId`) |
+| GET | `/:postId/comments?page=1&limit=10` | list comments on a post, paginated |
 | PATCH | `/update-comment/:commentId` | edit my comment |
 | DELETE | `/delete-comment/:commentId` | delete my comment (and its replies) |
 

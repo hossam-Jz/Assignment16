@@ -1,7 +1,7 @@
 import { Router } from "express";
 import postService from "./post.service";
 import * as validators from "./post.validation";
-import { authentication } from "../../Middlewares/authenticaction.middleware";
+import { authentication } from "../../Middlewares/authentication.middleware";
 import {
   fileValidation,
   localFileUpload,
@@ -37,6 +37,11 @@ router.delete(
   postService.deletePost,
 );
 router.get("/", validation(paginationSchema), postService.listPosts);
+router.get(
+  "/:postId/comments",
+  validation(validators.listCommentsSchema),
+  postService.listComments,
+);
 router.get(
   "/:postId",
   validation(validators.likePostSchema),
