@@ -51,4 +51,14 @@ export const commentIdParamstSchema = {
   }),
 };
 
+export const listCommentsSchema = {
+  params: z.strictObject({
+    postId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid post ID"),
+  }),
+  query: z.strictObject({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(10),
+  }),
+};
+
 // strictObject  عشان نتأكد إن مفيش أي بيانات زيادة غير اللي احنا محددينها في ال schema

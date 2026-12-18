@@ -1,10 +1,10 @@
 // Modules/User/user.controller.ts
 import { Router } from "express";
-import UserService from "./user.servce";
+import UserService from "./user.service";
 import {
   authentication,
   authorization,
-} from "../../Middlewares/authenticaction.middleware";
+} from "../../Middlewares/authentication.middleware";
 import * as validators from "./user.validation";
 import { validation } from "../../Middlewares/Validation.middleware";
 import { RoleEnum, tokenTypeEnum } from "../../Utils/Enums/User.Enum";

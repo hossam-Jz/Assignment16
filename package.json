@@ -1,10 +1,13 @@
 {
-  "name": "social_login",
+  "name": "social-media-api",
   "version": "1.0.0",
-  "description": "",
+  "description": "Social media REST API built with Express 5, TypeScript, MongoDB (Mongoose) and Redis.",
   "main": "dist/index.js",
   "scripts": {
-    "start": "concurrently \"tsc --watch\" \"node --enable-source-maps --watch dist/index.js\""
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "concurrently \"tsc --watch\" \"node --enable-source-maps --watch dist/index.js\"",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",

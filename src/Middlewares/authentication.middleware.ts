@@ -17,7 +17,7 @@ import {
   verifyToken,
   ITokenPayload,
 } from "../Utils/Security/token";
-import { get, revokeTokenKey } from "../DB/Models/Redis Repository";
+import { get, revokeTokenKey } from "../DB/Models/redis.repository";
 
 declare global {
   namespace Express {

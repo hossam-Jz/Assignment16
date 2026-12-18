@@ -78,7 +78,7 @@ export class UserService {
     const [friendRequests, totalItems] = await Promise.all([
       friendsRequestModel
         .find(filter)
-        .populate("sendBy", "firstName lastName userName email -_id ")
+        .populate("sendBy", "firstName lastName profilePic")
         .lean()
         .sort({ createdAt: -1 })
         .skip(skip)

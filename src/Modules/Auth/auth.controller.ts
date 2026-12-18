@@ -3,7 +3,7 @@ import * as validators from "./auth.validation";
 import { validation } from "../../Middlewares/Validation.middleware";
 
 import { Router } from "express";
-import { authentication } from "../../Middlewares/authenticaction.middleware";
+import { authentication } from "../../Middlewares/authentication.middleware";
 import { tokenTypeEnum } from "../../Utils/Enums/User.Enum";
 
 const router = Router();
